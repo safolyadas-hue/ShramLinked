@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WorkConnect | Smart Dashboard & Navigation</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://cdn.tailwindcss.com"></script>
+
+<style>
+    /* --- DASHBOARD STYLES --- */
+    body { margin:0; font-family:'Segoe UI',sans-serif; background:#f3f2ef; color:#333; }
+    
+    /* Navbar Styles */
+    .navbar {
+        height: 60px; background: white; padding: 0 50px; 
+        display: flex; justify-content: space-between; align-items: center; 
+        position: sticky; top: 0; z-index: 2000; box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    .logo { font-size: 24px; font-weight: bold; color: #0073b1; }
+    .nav-icons { display: flex; gap: 30px; font-size: 12px; text-align: center; color: #666; }
+    
+    .nav-item { cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 60px; min-width: 60px; border-bottom: 2px solid transparent; }
+    .nav-item:hover, .nav-item.active { color: #191919; border-bottom: 2px solid #191919; }
+    .nav-item i { font-size: 20px; margin-bottom: 4px; }
+    .nav-logout { color: #d9534f; }
+
+    /* Special Live Location Button Style */
+    .nav-live {
+        color: #ff4d4f; 
+        font-weight: bold;
+    }
+    .nav-live i {
+        animation: pulse-icon 2s infinite;
+    }
+    @keyframes pulse-icon {
+        0% { transform: scale(1); text-shadow: 0 0 0 rgba(255, 77, 79, 0.7); }
+        50% { transform: scale(1.1); text-shadow: 0 0 8px rgba(255, 77, 79, 0.5); }
+        100% { transform: scale(1); text-shadow: 0 0 0 rgba(255, 77, 79, 0); }
+    }
+
+    /* Layout */
+    .main-container { display: grid; grid-template-columns: 300px 1fr; gap: 25px; margin: 25px 50px; }
+
+    /* Cards */
+    .card { background: white; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,.1); overflow: hidden; margin-bottom: 20px; }
+    .banner { height: 70px; background: #a0b4b7; }
+    .avatar { width: 80px; height: 80px; background: #0073b1; color: white; border-radius: 50%; border: 4px solid white; margin: -40px auto 10px; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: bold;}
+    .stats { padding: 15px; border-top: 1px solid #eee; }
+    .row { display: flex; justify-content: space-between; font-weight: 600; margin-bottom: 5px; font-size: 14px; align-items: center;}
+    .wallet-bar { height: 8px; background: #ddd; border-radius: 10px; overflow: hidden; margin-top: 5px;}
+    .wallet-fill { height: 8px; background: #0073b1; width: 100%; transition: width 0.5s;}
+
+    /* Inputs & Buttons */
+    .add-money { font-size: 11px; background-color: #0073b1; color: white; padding: 5px 12px; border-radius: 15px; cursor: pointer; border: none; font-weight: bold; }
+    .search-container { display: flex; gap: 10px; margin-bottom: 15px; }
+    .search-box, .sort-box { padding: 12px; border-radius: 5px; border: 1px solid #ccc; outline: none; background: white; }
+    .search-box { width: 100%; }
+    
+    .filters button { margin: 0 5px 15px 0; padding: 6px 14px; border-radius: 20px; border: 1px solid #666; background: transparent; cursor: pointer; color: #666; transition: 0.3s; }
+    .filters button:hover, .filters button.active { background: #0073b1; color: white; border-color: #0073b1; }
+
+    /* Feed Items */
+    .feed-item { background: white; padding: 20px; border-radius: 10px; margin-bottom: 15px; box-shadow: 0 2px 5px rgba(0,0,0,.1); position: relative; }
+    .feed-head { display: flex; align-items: center; }
+    .worker-av { width: 50px; height: 50px; background: #444; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-right: 15px; font-weight: bold;}
+    .smart-badge { position: absolute; top: 20px; right: 20px; background: #e1f5fe; color: #0288d1; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; }
+    .action-row { display:flex; justify-content:space-between; align-items:center; border-top:1px solid #eee; padding-top:10px; margin-top:10px; }
+    .btn-book { background: #0073b1; color: white; border: none; padding: 7px 18px; border-radius: 20px; cursor: pointer; transition: 0.3s; }
+    .btn-book:disabled { background: #ccc; cursor: not-allowed; color: #666; }
+    .btn-review { background: white; color: #0073b1; border: 1px solid #0073b1; padding: 7px 15px; border-radius: 20px; cursor: pointer; }
+
+    /* Modals */
+    .modal { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none; align-items: center; justify-content: center; z-index: 3000; }
+    .modal-box { background: white; padding: 25px; border-radius: 10px; width: 350px; text-align: center; position: relative; }
+    .close-btn { position: absolute; top: 10px; right: 15px; font-size: 20px; cursor: pointer; }
+    .btn-confirm { background: #28a745; color: white; border: none; padding: 10px 20px; border-radius: 5px; margin-top: 15px; cursor: pointer; width: 100%; font-size: 16px; }
+    .star-rating { font-size: 25px; color: #ccc; margin: 10px 0; cursor: pointer; display: flex; justify-content: center; gap: 5px; }
+    .star-rating i.active { color: orange; }
+    #toast { position: fixed; bottom: 30px; right: 30px; background: #323232; color: white; padding: 12px 20px; border-radius: 6px; display: none; z-index: 4000; }
+
+    /* --- MAP SPECIFIC CSS --- */
+    #mapView { display: none; } /* Hidden by default */
+    #map { height: 500px; width: 100%; border-radius: 12px; border: 2px solid #e5e7eb; z-index: 1; }
+    .loader { border: 3px solid #f3f3f3; border-top: 3px solid #2563eb; border-radius: 50%; width: 20px; height: 20px; animation: spin 1s linear infinite; display: none; }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+</style>
+</head>
+
+<body>
+
+<div class="navbar">
+  <div class="logo">WorkConnect</div>
+  <div class="nav-icons">
+    <div class="nav-item active" id="nav-home" onclick="switchTab('home')">
+        <i class="fas fa-home"></i>Home
+    </div>
+    
+    <div class="nav-item" id="nav-map" onclick="switchTab('map')">
+        <i class="fas fa-map-marked-alt"></i>Logistics
+    </div>
+
+    <div class="nav-item nav-live" onclick="window.location.href='loca.html'">
+        <i class="fas fa-crosshairs"></i>Live Radar
+    </div>
+
+    <div class="nav-item" onclick="openGeneralFeedback()">
+        <i class="fas fa-comment-alt"></i>Feedback
+    </div>
+
+    <div class="nav-item nav-logout" onclick="logout()">
+        <i class="fas fa-sign-out-alt"></i>Logout
+    </div>
+  </div>
+</div>
+
+<div class="main-container">
+
+  <div>
+    <div class="card text-center pb-4">
+      <div class="banner"></div>
+      <div class="avatar" id="avatar"></div>
+      <h2 id="name" class="text-xl font-bold mt-2"></h2>
+      <p id="loc" class="text-sm text-gray-500 mb-4"></p>
+      <div class="stats">
+        <div class="row">
+            <span>Wallet</span>
+            <span><span id="wallet"></span> <button class="add-money" onclick="addMoney()">+ Add</button></span>
+        </div>
+        <div class="wallet-bar"><div id="walletFill" class="wallet-fill"></div></div>
+        <div class="row" style="margin-top:10px;"><span>Bookings</span><span id="count"></span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="padding:15px; border-bottom:1px solid #eee; display:flex; justify-content:space-between; align-items:center;">
+        <h3 class="font-bold text-base">Recent Bookings</h3>
+        <small style="color:#0073b1; cursor:pointer;" onclick="clearHistory()">Clear</small>
+      </div>
+      <ul id="history" style="list-style:none; padding:15px; margin:0; font-size:13px; color:#555;"></ul>
+    </div>
+  </div>
+
+  <div>
+    
+    <div id="homeView">
+        <div class="search-container">
+            <input type="text" id="searchInput" class="search-box" placeholder="Search worker or skill..." oninput="triggerSearch()">
+            <select id="sortInput" class="sort-box" onchange="triggerSearch()">
+                <option value="rec">Sort: Recommended</option>
+                <option value="price_low">Price: Low to High</option>
+                <option value="rating_high">Rating: High to Low</option>
+            </select>
+        </div>
+
+        <div class="filters">
+            <button onclick="filter('all')" class="active" id="btn-all">All</button>
+            <button onclick="filter('Electrician')" id="btn-Electrician">Electrician</button>
+            <button onclick="filter('Plumber')" id="btn-Plumber">Plumber</button>
+            <button onclick="filter('Carpenter')" id="btn-Carpenter">Carpenter</button>
+        </div>
+
+        <div id="feed"></div>
+    </div>
+
+    <div id="mapView" class="bg-white p-6 rounded-2xl shadow-xl border border-slate-200">
+        <div class="flex justify-between items-center mb-6 border-b pb-4">
+            <div>
+                <h1 class="text-2xl font-extrabold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-shield-halved text-blue-600"></i> SecureNav India
+                </h1>
+                <p class="text-xs text-slate-500 font-medium mt-1">PRIVACY-FIRST WORKER LOGISTICS</p>
+            </div>
+            <div class="text-right">
+                <span class="bg-blue-100 text-blue-800 text-xs font-bold px-3 py-1 rounded-full border border-blue-200">
+                    Limit: 100 KM
+                </span>
+            </div>
+        </div>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6">
+            <div class="relative">
+                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Worker Location</label>
+                <div class="relative">
+                    <i class="fa-solid fa-helmet-safety absolute left-3 top-3 text-slate-400"></i>
+                    <input type="text" id="workerInput" placeholder="e.g. Connaught Place, Delhi" 
+                           class="w-full pl-10 p-2.5 bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none font-medium">
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Customer Destination</label>
+                <div class="relative">
+                    <i class="fa-solid fa-map-pin absolute left-3 top-3 text-slate-400"></i>
+                    <input type="text" id="customerInput" placeholder="e.g. Sector 18, Noida" 
+                           class="w-full pl-10 p-2.5 bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none font-medium">
+                </div>
+            </div>
+        </div>
+
+        <div id="statusPanel" class="mb-5 p-4 bg-slate-100 border border-slate-200 rounded-xl flex items-center justify-between transition-all">
+            <div class="flex items-center gap-3">
+                <div id="statusIcon" class="bg-slate-300 w-8 h-8 rounded-full flex items-center justify-center text-white">
+                    <i class="fa-solid fa-lock"></i>
+                </div>
+                <div>
+                    <p id="statusTitle" class="font-bold text-sm">System Locked</p>
+                    <p id="statusDesc" class="text-xs text-slate-500">Enter locations to calculate viability.</p>
+                </div>
+            </div>
+            <div id="tripStats" class="hidden text-right">
+                <p id="distDisplay" class="text-lg font-bold text-slate-800">0 km</p>
+                <p id="timeDisplay" class="text-xs font-bold text-blue-600 bg-blue-50 px-2 py-1 rounded">0 mins</p>
+            </div>
+            <div id="loadingSpinner" class="loader"></div>
+        </div>
+
+        <div class="flex gap-4 mb-6">
+            <button onclick="calculateRoute()" id="btnCalc" class="flex-1 bg-slate-800 hover:bg-slate-900 text-white font-bold py-3.5 rounded-xl shadow-lg hover:shadow-xl transition transform active:scale-95 flex justify-center items-center gap-2">
+                <i class="fa-solid fa-calculator"></i> Calculate Feasibility
+            </button>
+            <button onclick="acceptJobMap()" id="btnAcceptMap" class="hidden flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 rounded-xl shadow-lg hover:shadow-xl transition transform active:scale-95 flex justify-center items-center gap-2">
+                <i class="fa-solid fa-check-circle"></i> Accept Job
+            </button>
+            <button onclick="completeJobMap()" id="btnCompleteMap" class="hidden flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-3.5 rounded-xl shadow-lg hover:shadow-xl transition transform active:scale-95 flex justify-center items-center gap-2">
+                <i class="fa-solid fa-flag-checkered"></i> Complete Job
+            </button>
+        </div>
+
+        <div class="relative rounded-xl overflow-hidden border border-slate-300">
+             <div id="mapOverlay" class="absolute inset-0 bg-slate-900/40 z-[1000] flex items-center justify-center backdrop-blur-md transition-opacity duration-700">
+                <div class="text-center bg-white p-8 rounded-2xl shadow-2xl max-w-xs mx-4">
+                    <div class="bg-red-50 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="fa-solid fa-user-secret text-3xl text-red-500"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-800 mb-1">Confidential Map</h3>
+                    <p class="text-slate-500 text-sm">Location data is encrypted until job acceptance.</p>
+                </div>
+            </div>
+            <div id="map"></div>
+        </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="modal" id="bookingModal">
+  <div class="modal-box">
+    <span class="close-btn" onclick="closeModal('bookingModal')">&times;</span>
+    <h3 id="mName" class="font-bold text-lg"></h3>
+    <p id="mPrice" style="color:#666;"></p>
+    <hr style="border:0; border-top:1px solid #eee; margin:15px 0;">
+    <div id="dynamicForm" style="text-align:left; margin-bottom:15px;"></div>
+    <div style="background:#f9f9f9; padding:10px; border-radius:5px; font-weight:bold;">
+        Total Estimate: ₹<span id="total">0</span>
+    </div>
+    <button class="btn-confirm" onclick="confirmBooking()">Confirm Booking</button>
+  </div>
+</div>
+
+<div class="modal" id="reviewModal">
+    <div class="modal-box">
+      <span class="close-btn" onclick="closeModal('reviewModal')">&times;</span>
+      <h3>Review <span id="rWorkerName"></span></h3>
+      <p style="font-size:12px; color:#666;">Rate your experience with this worker.</p>
+      
+      <div class="star-rating" id="reviewStars">
+          <i class="fas fa-star" data-val="1"></i>
+          <i class="fas fa-star" data-val="2"></i>
+          <i class="fas fa-star" data-val="3"></i>
+          <i class="fas fa-star" data-val="4"></i>
+          <i class="fas fa-star" data-val="5"></i>
+      </div>
+      
+      <textarea id="rComment" placeholder="Was the service good?" style="width:100%; height:80px; padding:10px; margin-top:10px; border:1px solid #ddd; border-radius:5px;"></textarea>
+      <button class="btn-confirm" style="background:#0073b1" onclick="submitWorkerReview()">Submit Review</button>
+    </div>
+</div>
+
+<div class="modal" id="feedbackModal">
+    <div class="modal-box">
+      <span class="close-btn" onclick="closeModal('feedbackModal')">&times;</span>
+      <h3><i class="fas fa-star" style="color:orange"></i> App Feedback</h3>
+      <textarea placeholder="Write your thoughts..." style="width:100%; height:80px; padding:10px; margin-top:10px; border:1px solid #ddd;"></textarea>
+      <button class="btn-confirm" style="background:#0073b1" onclick="closeModal('feedbackModal'); showToast('Thanks for feedback!');">Submit</button>
+    </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+// ==========================================
+// 1. DASHBOARD LOGIC
+// ==========================================
+
+const defaultWorkers = [
+ {id:1,name:"Rahul J.",skills:["Electrician","Appliance Repair"],price:400,exp:"5 Yrs",rating:4.6,status:"Available",bookedCount:23, reviews: 23},
+ {id:2,name:"Priya S.",skills:["Plumber"],price:350,exp:"3 Yrs",rating:4.4,status:"Available",bookedCount:18, reviews: 18},
+ {id:3,name:"Amit K.",skills:["Carpenter","Furniture Repair"],price:300,exp:"4 Yrs",rating:4.2,status:"Available",bookedCount:12, reviews: 10},
+ {id:4,name:"Sunil V.",skills:["Electrician"],price:450,exp:"7 Yrs",rating:4.8,status:"Available",bookedCount:45, reviews: 40},
+ {id:5,name:"Ravi D.",skills:["Plumber","Tank Clean"],price:250,exp:"2 Yrs",rating:4.0,status:"Available",bookedCount:8, reviews: 5}
+];
+
+let workers = JSON.parse(localStorage.getItem("smartWorkers")) || defaultWorkers;
+if(workers.length === 0) workers = defaultWorkers;
+
+let user = JSON.parse(localStorage.getItem("user")) || {
+  name: "Guest User", location: "India", wallet: 5000, bookings: []
+};
+
+localStorage.setItem("user", JSON.stringify(user));
+localStorage.setItem("smartWorkers", JSON.stringify(workers));
+
+const repairOptions = {
+ Carpenter:[ {type:"Furniture Scratch", price:100}, {type:"Broken Chair/Bed", price:300}, {type:"Door Repair", price:200} ],
+ Electrician:[ {type:"Fan Repair", price:150}, {type:"Light/Tube", price:100}, {type:"Fridge Check", price:400} ],
+ Plumber:[ {type:"Bath Leakage", price:200}, {type:"Pipe Replacement", price:300}, {type:"Tap Issue", price:100} ]
+};
+
+let selectedWorker=null, selectedRepair=null, currentFilter='all', reviewRating=0, reviewWorkerId=null;
+
+function init(){
+  document.getElementById('avatar').innerText = user.name.substring(0,2).toUpperCase();
+  document.getElementById('name').innerText = user.name;
+  document.getElementById('loc').innerText = "Customer • " + user.location;
+  document.getElementById('wallet').innerText = "₹ " + user.wallet;
+  document.getElementById('count').innerText = user.bookings.length;
+  document.getElementById('walletFill').style.width = Math.min((user.wallet/5000)*100,100)+"%";
+  triggerSearch(); 
+  loadHistory();
+}
+
+// --- TAB SWITCHING LOGIC (HOME vs MAP) ---
+function switchTab(tab) {
+    const homeView = document.getElementById('homeView');
+    const mapView = document.getElementById('mapView');
+    const navHome = document.getElementById('nav-home');
+    const navMap = document.getElementById('nav-map');
+
+    if(tab === 'home') {
+        homeView.style.display = 'block';
+        mapView.style.display = 'none';
+        navHome.classList.add('active');
+        navMap.classList.remove('active');
+    } else {
+        homeView.style.display = 'none';
+        mapView.style.display = 'block';
+        navHome.classList.remove('active');
+        navMap.classList.add('active');
+        
+        // IMPORTANT: Leaflet needs to know the container size changed from hidden to block
+        setTimeout(() => {
+            if(map) map.invalidateSize();
+        }, 100);
+    }
+}
+
+function saveWorkers() { localStorage.setItem("smartWorkers", JSON.stringify(workers)); }
+
+function loadWorkers(list){
+  const feed = document.getElementById('feed');
+  feed.innerHTML="";
+  if(list.length === 0) { feed.innerHTML = "<p class='text-center' style='padding:20px; color:#666;'>No workers found.</p>"; return; }
+  list.forEach(w=>{
+    let badge = "";
+    if(w.rating >= 4.6) badge = `<span class="smart-badge"><i class="fas fa-crown"></i> Top Rated</span>`;
+    else if(w.bookedCount > 20) badge = `<span class="smart-badge"><i class="fas fa-fire"></i> Trending</span>`;
+    
+    const isBusy = w.status !== "Available";
+    feed.innerHTML+=`
+    <div class="feed-item">
+      ${badge}
+      <div class="feed-head">
+        <div class="worker-av">${w.name.substring(0,2).toUpperCase()}</div>
+        <div>
+          <h3 class="font-bold text-lg">${w.name}</h3>
+          <small style="color:#666;">⭐ ${w.rating} (${w.reviews}) • ${w.skills.join(", ")}</small><br>
+          <small style="color:${isBusy ? "orange" : "green"}; font-weight:bold;">● ${w.status}</small>
+        </div>
+      </div>
+      <div class="action-row">
+          <strong style="font-size:18px;">₹${w.price}<span style="font-size:12px; font-weight:normal">/visit</span></strong>
+          <div style="display:flex; gap:10px;">
+            <button class="btn-review" onclick="openReviewModal(${w.id})"><i class="far fa-star"></i> Review</button>
+            <button class="btn-book" onclick="openBookingModal(${w.id})" ${isBusy ? "disabled" : ""}>${isBusy ? "Busy" : "Book Now"}</button>
+          </div>
+      </div>
+    </div>`;
+  });
+}
+
+function triggerSearch(){
+    const text = document.getElementById('searchInput').value.toLowerCase();
+    const sortType = document.getElementById('sortInput').value;
+    let filtered = workers.filter(w=> {
+        const matchesText = w.name.toLowerCase().includes(text) || w.skills.some(s => s.toLowerCase().includes(text));
+        const matchesCat = currentFilter === 'all' || w.skills.includes(currentFilter);
+        return matchesText && matchesCat;
+    });
+    if(sortType === 'price_low') filtered.sort((a,b) => a.price - b.price);
+    else if (sortType === 'rating_high') filtered.sort((a,b) => b.rating - a.rating);
+    loadWorkers(filtered);
+}
+
+function filter(skill){
+  document.querySelectorAll('.filters button').forEach(b => b.classList.remove('active'));
+  document.getElementById('btn-'+skill).classList.add('active');
+  currentFilter = skill;
+  triggerSearch();
+}
+
+// Booking Functions
+function openBookingModal(id){
+  selectedWorker = workers.find(w=>w.id===id);
+  document.getElementById('mName').innerText = "Booking: " + selectedWorker.name;
+  document.getElementById('mPrice').innerText = "Base Visit Charge: ₹" + selectedWorker.price;
+  const formDiv = document.getElementById("dynamicForm");
+  formDiv.innerHTML = "";
+  selectedRepair = null;
+  document.getElementById('total').innerText = "0";
+  const options = repairOptions[selectedWorker.skills[0]];
+  if(options){
+    formDiv.innerHTML += '<p style="margin-bottom:10px; font-weight:600;">Select Issue Type:</p>';
+    options.forEach((opt,i)=>{
+      formDiv.innerHTML+=`<div style="margin-bottom:5px;"><input type="radio" name="repair" id="opt${i}" value="${i}" onchange="updateTotal(${i})"> <label for="opt${i}">${opt.type} (+₹${opt.price})</label></div>`;
+    });
+  } else {
+    formDiv.innerHTML=`<p>Enter hours:</p><input type="range" min="1" max="8" value="1" id="hours" style="width:100%" onchange="updateTotal(-1)"><p id="hrDisplay">1 Hour</p>`;
+    updateTotal(-1);
+  }
+  document.getElementById('bookingModal').style.display = "flex";
+}
+
+function updateTotal(idx){
+  if(idx >= 0){
+    selectedRepair = repairOptions[selectedWorker.skills[0]][idx];
+    document.getElementById('total').innerText = selectedWorker.price + selectedRepair.price;
+  } else {
+    const hrs = document.getElementById("hours").value;
+    document.getElementById("hrDisplay").innerText = hrs + " Hour(s)";
+    document.getElementById('total').innerText = hrs * selectedWorker.price;
+  }
+}
+
+function confirmBooking(){
+  let cost = 0, typeName = "";
+  if(selectedWorker.skills[0] in repairOptions){
+      if(selectedRepair === null){ showToast("❌ Select repair type"); return; }
+      cost = selectedWorker.price + selectedRepair.price; typeName = selectedRepair.type;
+  } else {
+      cost = document.getElementById("hours").value * selectedWorker.price; typeName = "General Service";
+  }
+  if(user.wallet < cost){ showToast("❌ Insufficient Wallet Balance!"); return; }
+  user.wallet -= cost;
+  selectedWorker.bookedCount++; selectedWorker.status = "Busy"; saveWorkers();
+  user.bookings.unshift({ name: selectedWorker.name, type: typeName, date: new Date().toLocaleDateString(), price: cost });
+  localStorage.setItem("user", JSON.stringify(user));
+  closeModal('bookingModal');
+  init(); 
+  showToast("✅ Booking Confirmed!");
+  setTimeout(() => {
+    const workerToReset = workers.find(w => w.id === selectedWorker.id);
+    if(workerToReset) { workerToReset.status = "Available"; saveWorkers(); init(); showToast(`ℹ️ ${workerToReset.name} is now Available!`); }
+  }, 10000);
+}
+
+// Review Functions
+function openReviewModal(id){
+    reviewWorkerId = id; reviewRating = 0;
+    document.getElementById('rWorkerName').innerText = workers.find(w=>w.id===id).name;
+    document.querySelectorAll('#reviewStars i').forEach(s => s.classList.remove('active'));
+    document.getElementById('reviewModal').style.display = "flex";
+}
+document.querySelectorAll('#reviewStars i').forEach(star => {
+    star.addEventListener('click', function(){
+        reviewRating = this.getAttribute('data-val');
+        document.querySelectorAll('#reviewStars i').forEach(s => {
+            if(s.getAttribute('data-val') <= reviewRating) s.classList.add('active');
+            else s.classList.remove('active');
+        });
+    });
+});
+function submitWorkerReview(){
+    if(reviewRating == 0){ showToast("❌ Select star rating"); return; }
+    const worker = workers.find(w=>w.id === reviewWorkerId);
+    worker.reviews++;
+    worker.rating = (((worker.rating * (worker.reviews-1)) + parseInt(reviewRating)) / worker.reviews).toFixed(1);
+    saveWorkers(); closeModal('reviewModal'); init(); showToast(`✅ Rated ${worker.name} ${reviewRating} stars!`);
+}
+
+// Util Functions
+function loadHistory(){
+  const h = document.getElementById('history'); h.innerHTML = "";
+  if(user.bookings.length === 0){ h.innerHTML = "<li class='text-center p-2'>No bookings.</li>"; return; }
+  user.bookings.slice(0, 5).forEach(b=>{
+    h.innerHTML += `<li style="margin-bottom:8px; border-bottom:1px solid #f0f0f0; padding-bottom:5px; display:flex; justify-content:space-between;">
+        <div><i class="fas fa-check-circle" style="color:green"></i> <b>${b.name}</b><br><span style="font-size:11px; color:#888;">${b.type}</span></div>
+        <span style="font-weight:bold;">-₹${b.price}</span>
+    </li>`;
+  });
+}
+function clearHistory(){ if(confirm("Clear history?")){ user.bookings = []; localStorage.setItem("user", JSON.stringify(user)); loadHistory(); document.getElementById('count').innerText=0; }}
+function addMoney(){ user.wallet += 1000; localStorage.setItem("user", JSON.stringify(user)); init(); showToast("💰 Added ₹1000"); }
+function showToast(msg){ const t = document.getElementById('toast'); t.innerText = msg; t.style.display = "block"; setTimeout(() => t.style.display="none", 3000); }
+function openGeneralFeedback(){ document.getElementById('feedbackModal').style.display = 'flex'; }
+function closeModal(id){ document.getElementById(id).style.display = "none"; }
+function logout(){ location.reload(); } // Simulating logout
+
+// ==========================================
+// 2. MAP LOGIC (INTEGRATED)
+// ==========================================
+
+const INDIA_BOUNDS = [[6.55, 68.11], [35.67, 97.39]];
+let map, workerMarker, customerMarker, routeLine, animationId;
+let workerCoords = null, customerCoords = null;
+
+// Initialize Map
+setTimeout(() => { // Delay slightly to ensure container exists
+    map = L.map('map', {
+        maxBounds: INDIA_BOUNDS,
+        maxBoundsViscosity: 1.0,
+        minZoom: 4
+    }).setView([22.5937, 78.9629], 5);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map);
+}, 500);
+
+async function getCoordinates(address) {
+    const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(address)}&countrycodes=in&limit=1`;
+    try {
+        const response = await fetch(url);
+        const data = await response.json();
+        if (data.length > 0) return [parseFloat(data[0].lat), parseFloat(data[0].lon)];
+        return null;
+    } catch (e) { return null; }
+}
+
+function calculateTripDetails(coords1, coords2) {
+    const meters = map.distance(coords1, coords2);
+    const km = (meters / 1000).toFixed(1);
+    let speedKmph = 30;
+    if (km > 50) speedKmph = 60; else if (km > 10) speedKmph = 40;
+    const hoursDec = parseFloat(km) / speedKmph;
+    const totalMinutes = Math.round(hoursDec * 60);
+    let timeString = totalMinutes < 60 ? `${totalMinutes} Mins` : `${Math.floor(totalMinutes/60)} Hr ${totalMinutes%60} Min`;
+    return { km: parseFloat(km), timeText: timeString };
+}
+
+async function calculateRoute() {
+    const wInput = document.getElementById('workerInput').value;
+    const cInput = document.getElementById('customerInput').value;
+    if(!wInput || !cInput) { alert("Please enter both locations."); return; }
+    document.getElementById('loadingSpinner').style.display = 'block';
+    document.getElementById('btnCalc').disabled = true;
+    document.getElementById('btnCalc').innerHTML = '<i class="fa-solid fa-satellite-dish fa-spin"></i> Analyzing...';
+    
+    workerCoords = await getCoordinates(wInput);
+    customerCoords = await getCoordinates(cInput);
+    document.getElementById('loadingSpinner').style.display = 'none';
+
+    if (!workerCoords || !customerCoords) { alert("❌ Address not found."); resetBtnCalc(); return; }
+
+    const trip = calculateTripDetails(workerCoords, customerCoords);
+    if (trip.km > 100) {
+        updatePanel("bg-red-50 border-red-200", "fa-circle-xmark text-red-500", "Job Rejected", `Distance ${trip.km}km > 100km limit.`);
+        resetBtnCalc();
+    } else {
+        updatePanel("bg-green-50 border-green-200", "fa-circle-check text-green-500", "Job Feasible", "Locations verified.");
+        document.getElementById('tripStats').classList.remove('hidden');
+        document.getElementById('distDisplay').innerText = `${trip.km} km`;
+        document.getElementById('timeDisplay').innerText = trip.timeText;
+        document.getElementById('btnCalc').classList.add('hidden');
+        document.getElementById('btnAcceptMap').classList.remove('hidden');
+    }
+}
+
+function acceptJobMap() {
+    document.getElementById('mapOverlay').classList.add('opacity-0', 'pointer-events-none');
+    document.getElementById('btnAcceptMap').classList.add('hidden');
+    document.getElementById('btnCompleteMap').classList.remove('hidden');
+    updatePanel("bg-blue-50 border-blue-200", "fa-location-arrow text-blue-600", "Navigation Active", "Tracking worker movement...");
+    
+    const wIcon = L.divIcon({html: '<div class="bg-blue-600 text-white w-8 h-8 rounded-full flex items-center justify-center border-2 border-white shadow-lg"><i class="fa-solid fa-motorcycle text-sm"></i></div>', className: 'bg-transparent', iconSize: [32, 32], iconAnchor: [16, 16]});
+    const cIcon = L.divIcon({html: '<div class="bg-red-600 text-white w-8 h-8 rounded-full flex items-center justify-center border-2 border-white shadow-lg"><i class="fa-solid fa-house text-sm"></i></div>', className: 'bg-transparent', iconSize: [32, 32], iconAnchor: [16, 16]});
+    
+    workerMarker = L.marker(workerCoords, {icon: wIcon}).addTo(map);
+    customerMarker = L.marker(customerCoords, {icon: cIcon}).addTo(map);
+    map.fitBounds([workerCoords, customerCoords], {padding: [100, 100]});
+    startSimulation();
+}
+
+function startSimulation() {
+    routeLine = L.polyline([workerCoords, customerCoords], { color: '#3b82f6', weight: 6, opacity: 0.8 }).addTo(map);
+    let progress = 0;
+    animationId = setInterval(() => {
+        progress += 0.005;
+        if (progress >= 1) {
+            clearInterval(animationId);
+            workerMarker.setLatLng(customerCoords);
+            updatePanel("bg-green-100 border-green-300", "fa-flag-checkered text-green-600", "Arrived", "Worker reached.");
+            return;
+        }
+        const lat = workerCoords[0] + (customerCoords[0] - workerCoords[0]) * progress;
+        const lon = workerCoords[1] + (customerCoords[1] - workerCoords[1]) * progress;
+        workerMarker.setLatLng([lat, lon]);
+    }, 50);
+}
+
+function completeJobMap() {
+    if(animationId) clearInterval(animationId);
+    map.eachLayer((layer) => { if (!!layer.toGeoJSON && layer !== map) map.removeLayer(layer); });
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map);
+    document.getElementById('mapOverlay').classList.remove('opacity-0', 'pointer-events-none');
+    document.getElementById('btnCompleteMap').classList.add('hidden');
+    resetBtnCalc();
+    document.getElementById('btnCalc').classList.remove('hidden');
+    document.getElementById('tripStats').classList.add('hidden');
+    document.getElementById('workerInput').value = '';
+    document.getElementById('customerInput').value = '';
+    updatePanel("bg-slate-100 border-slate-200", "fa-lock", "System Locked", "Enter locations.");
+    map.setView([22.5937, 78.9629], 5);
+}
+
+function updatePanel(bg, icon, title, desc) {
+    const panel = document.getElementById('statusPanel');
+    panel.className = `mb-5 p-4 rounded-xl flex items-center justify-between transition-all border ${bg}`;
+    document.getElementById('statusIcon').innerHTML = `<i class="fa-solid ${icon.split(' ').pop()}"></i>`;
+    document.getElementById('statusTitle').innerText = title;
+    document.getElementById('statusDesc').innerText = desc;
+}
+
+function resetBtnCalc() {
+    const btn = document.getElementById('btnCalc');
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-calculator"></i> Calculate Feasibility';
+}
+
+// Initial Init
+init();
+</script>
+
+</body>
+</html>

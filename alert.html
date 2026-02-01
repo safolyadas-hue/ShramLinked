@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>My Scheduled Work</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        /* --- GLOBAL STYLES (Matches worker.html) --- */
+        body { background-color: #f3f2ef; font-family: 'Segoe UI', sans-serif; margin: 0; }
+        
+        /* Navbar */
+        .navbar { background: #2c3e50; padding: 0 50px; height: 60px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; color: white; z-index: 100; }
+        .logo { font-weight: bold; font-size: 24px; }
+        .nav-icons { display: flex; gap: 30px; height: 100%; }
+        
+        .nav-item { 
+            display: flex; flex-direction: column; align-items: center; justify-content: center; 
+            color: #ccc; font-size: 12px; cursor: pointer; text-decoration: none; 
+            min-width: 60px; height: 100%; border-bottom: 3px solid transparent; 
+        }
+        
+        .nav-item:hover, .nav-item.active { color: white; border-bottom: 3px solid white; }
+        .nav-item i { font-size: 18px; margin-bottom: 4px; }
+        
+        /* Logout Specific */
+        .nav-logout:hover { color: #e74c3c; border-bottom-color: #e74c3c; }
+
+        /* --- ALERTS PAGE SPECIFIC --- */
+        .container { max-width: 800px; margin: 30px auto; padding: 0 20px; }
+        
+        .header-area { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 2px solid #ccc; padding-bottom: 10px; }
+        .badge { background: #e74c3c; color: white; padding: 4px 12px; border-radius: 12px; font-size: 14px; font-weight: bold; }
+
+        /* Job Cards */
+        .task-card { background: white; padding: 20px; border-radius: 8px; margin-bottom: 15px; border-left: 6px solid #f1c40f; box-shadow: 0 2px 4px rgba(0,0,0,0.1); display: flex; justify-content: space-between; align-items: center; transition: 0.3s; }
+        .task-card:hover { transform: translateY(-2px); }
+        
+        .task-info h3 { margin: 0 0 5px 0; color: #2c3e50; }
+        .task-info p { margin: 0; color: #666; font-size: 14px; }
+        
+        .task-actions { text-align: right; display: flex; gap: 10px; flex-direction: column; align-items: flex-end;}
+        .status { font-size: 12px; font-weight: bold; color: #f39c12; background: #fff3cd; padding: 4px 10px; border-radius: 4px; display: inline-block; margin-bottom: 5px; }
+        
+        .btn-cancel { background: white; border: 1px solid #e74c3c; color: #e74c3c; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; transition: 0.2s; }
+        .btn-cancel:hover { background: #e74c3c; color: white; }
+        
+        .btn-msg { background: #3498db; border: none; color: white; padding: 5px 15px; border-radius: 4px; cursor: pointer; font-size: 12px; }
+        .btn-msg:hover { background: #2980b9; }
+
+        .empty-state { text-align: center; margin-top: 50px; color: #777; }
+    </style>
+</head>
+<body>
+
+    <div class="navbar">
+        <div class="logo">WorkConnect <span style="font-size:12px; font-weight:normal;">(Labor)</span></div>
+        <div class="nav-icons">
+            <a href="worker.html" class="nav-item"><i class="fas fa-home"></i>Home</a>
+            
+            <a href="worker.html" class="nav-item"><i class="fas fa-search"></i>Find Jobs</a>
+            
+            <div class="nav-item active"><i class="fas fa-bell"></i>Alerts</div>
+            
+            <div class="nav-item" onclick="resetApp()"><i class="fas fa-sync"></i>Reset App</div>
+            <div class="nav-item nav-logout" onclick="logout()"><i class="fas fa-sign-out-alt"></i>Logout</div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="header-area">
+            <h2><i class="fas fa-clipboard-list"></i> My Scheduled Jobs</h2>
+            <span class="badge" id="alertCount">0</span>
+        </div>
+
+        <div id="alertsList">
+            </div>
+    </div>
+
+    <script>
+        // --- 1. GET DATA FROM LOCAL STORAGE ---
+        // This grabs the list you built in worker.html
+        let appliedJobs = JSON.parse(localStorage.getItem('wc_appliedJobs')) || [];
+
+        // --- 2. RENDER THE LIST ---
+        function renderAlerts() {
+            const list = document.getElementById('alertsList');
+            const countBadge = document.getElementById('alertCount');
+            
+            list.innerHTML = "";
+            countBadge.innerText = appliedJobs.length;
+
+            // If empty
+            if (appliedJobs.length === 0) {
+                list.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-check-circle" style="font-size: 60px; margin-bottom: 20px; color:#ddd;"></i>
+                        <h3>No active jobs</h3>
+                        <p>You have no pending work. Go to Home to find new tasks!</p>
+                        <a href="worker.html" style="color:#27ae60; font-weight:bold; text-decoration:none;">Go to Job Feed &rarr;</a>
+                    </div>
+                `;
+                return;
+            }
+
+            // Loop through jobs
+            appliedJobs.forEach((job, index) => {
+                list.innerHTML += `
+                    <div class="task-card">
+                        <div class="task-info">
+                            <h3>${job.title}</h3>
+                            <p><i class="fas fa-user"></i> ${job.client} &nbsp;•&nbsp; <i class="fas fa-map-marker-alt"></i> ${job.dist}</p>
+                            <p style="color:#27ae60; font-weight:bold; margin-top:5px;">Earnings: ₹ ${job.budget}</p>
+                            <p style="font-size:12px; margin-top:5px;"><i>"${job.desc}"</i></p>
+                        </div>
+                        <div class="task-actions">
+                            <span class="status">● Work Pending</span>
+                            <div style="display:flex; gap:10px;">
+                                <button class="btn-msg" onclick="alert('Opening chat with ${job.client}...')">Message</button>
+                                <button class="btn-cancel" onclick="cancelJob(${index})">Cancel Job</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        // --- 3. CANCEL JOB FUNCTION ---
+        function cancelJob(index) {
+            if(confirm("Are you sure you want to cancel this job? It will be removed from your list.")) {
+                // Remove the job from the array
+                appliedJobs.splice(index, 1);
+                
+                // Update LocalStorage so worker.html knows it's gone
+                localStorage.setItem('wc_appliedJobs', JSON.stringify(appliedJobs));
+
+                // Re-draw the list
+                renderAlerts();
+            }
+        }
+
+        // --- 4. RESET & LOGOUT LOGIC (Same as worker.html) ---
+        function resetApp() {
+            if(confirm("Are you sure? This will delete all earnings and job history.")) {
+                localStorage.clear();
+                alert("App reset successfully!");
+                location.reload();
+            }
+        }
+
+        function logout() {
+            if(confirm("Log out of WorkConnect?")) {
+                window.location.href = 'login.html'; 
+            }
+        }
+
+        // Initial Load
+        renderAlerts();
+    </script>
+</body>
+</html>

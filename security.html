@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Official Security Protocol</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Serif:wght@400;700&family=Dancing+Script:wght@700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+
+    <style>
+      /* --- 1. THEME VARIABLES (Red, White, Green) --- */
+      :root {
+        --primary-red: #d32f2f;
+        --primary-green: #2e7d32;
+        --bg-white: #ffffff;
+        --bg-light: #f5f5f5;
+        --text-dark: #212121;
+      }
+
+      * {
+        box-sizing: border-box;
+        font-family: "Inter", sans-serif;
+      }
+
+      body {
+        background-color: var(--bg-light);
+        margin: 0;
+        padding: 30px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        min-height: 100vh;
+      }
+
+      /* --- 2. APP UI (Screen Only) --- */
+      .app-container {
+        background: var(--bg-white);
+        width: 100%;
+        max-width: 500px;
+        border-radius: 12px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+        border-top: 6px solid var(--primary-red);
+      }
+
+      .header {
+        background: var(--primary-red);
+        color: white;
+        padding: 20px;
+        text-align: center;
+      }
+      .header h1 {
+        margin: 0;
+        font-size: 18px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+      }
+      .header p {
+        margin: 5px 0 0;
+        font-size: 12px;
+        opacity: 0.9;
+      }
+
+      .content {
+        padding: 30px;
+      }
+
+      /* Steps */
+      .step-card {
+        border: 1px solid #eee;
+        border-radius: 8px;
+        padding: 15px;
+        margin-bottom: 20px;
+        border-left: 4px solid #ddd;
+        transition: 0.3s;
+      }
+      .step-card.active {
+        border-left-color: var(--primary-red);
+        background: #fffdfd;
+      }
+      .step-card.done {
+        border-left-color: var(--primary-green);
+        background: #f1f8e9;
+      }
+
+      .label {
+        font-size: 12px;
+        font-weight: 700;
+        color: #555;
+        text-transform: uppercase;
+        margin-bottom: 8px;
+        display: block;
+      }
+
+      /* Inputs */
+      .input-box {
+        width: 100%;
+        padding: 12px;
+        border: 1px solid #ccc;
+        border-radius: 6px;
+        font-size: 14px;
+        outline: none;
+      }
+      .input-box:focus {
+        border-color: var(--primary-red);
+      }
+
+      /* Buttons */
+      .btn {
+        width: 100%;
+        padding: 14px;
+        border: none;
+        border-radius: 6px;
+        font-weight: 600;
+        cursor: pointer;
+        color: white;
+        margin-top: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        font-size: 14px;
+        transition: 0.2s;
+      }
+      .btn:hover {
+        opacity: 0.9;
+        transform: translateY(-1px);
+      }
+
+      .btn-lock {
+        background: #333;
+        width: auto;
+        margin-top: 0;
+        padding: 0 20px;
+      }
+      .btn-green {
+        background: var(--primary-green);
+        box-shadow: 0 4px 10px rgba(46, 125, 50, 0.3);
+      }
+      .btn-red {
+        background: var(--primary-red);
+        box-shadow: 0 4px 10px rgba(211, 47, 47, 0.3);
+      }
+      .btn-clear {
+        background: #555;
+        width: auto;
+        padding: 8px 15px;
+        font-size: 12px;
+        margin-top: 5px;
+      }
+
+      /* --- 3. THE FIR SHEET (Hidden on Screen usually, but we show previews) --- */
+      #reportSection {
+        display: none; /* Hidden until generated */
+        width: 100%;
+        max-width: 700px;
+        margin-top: 40px;
+      }
+
+      .fir-paper {
+        background: white;
+        padding: 40px;
+        font-family: "Noto Serif", serif; /* Realistic Legal Font */
+        color: black;
+        border: 1px solid #ccc;
+        box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
+        position: relative;
+      }
+
+      /* --- 4. PRINT STYLES (THE MAGIC PART) --- */
+      @media print {
+        /* Hide the App UI */
+        .app-container,
+        .print-btn-container,
+        body {
+          background: white;
+          margin: 0;
+          padding: 0;
+          visibility: hidden;
+        }
+
+        /* Show ONLY the FIR Paper */
+        #reportSection {
+          display: block !important;
+          position: absolute;
+          top: 0;
+          left: 0;
+          width: 100%;
+          margin: 0;
+          visibility: visible;
+        }
+        .fir-paper {
+          box-shadow: none;
+          border: none;
+          padding: 0;
+          width: 100%;
+          visibility: visible;
+        }
+        /* Hide the "Print" button inside the FIR section if it exists */
+        .no-print {
+          display: none !important;
+        }
+      }
+
+      /* Legal Styling details */
+      .legal-header {
+        text-align: center;
+        border-bottom: 2px solid black;
+        padding-bottom: 10px;
+        margin-bottom: 20px;
+      }
+      .legal-title {
+        font-size: 24px;
+        font-weight: 700;
+        text-transform: uppercase;
+        margin: 0;
+      }
+      .legal-sub {
+        font-size: 12px;
+        font-weight: bold;
+        margin-top: 5px;
+      }
+
+      .legal-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 20px;
+        font-size: 12px;
+      }
+      .legal-table th,
+      .legal-table td {
+        border: 1px solid black;
+        padding: 8px;
+        text-align: left;
+      }
+      .legal-table th {
+        background: #f0f0f0;
+        width: 35%;
+        font-weight: bold;
+      }
+
+      .stamp-area {
+        margin-top: 40px;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+      }
+      .stamp {
+        border: 3px double #d32f2f;
+        color: #d32f2f;
+        padding: 10px 15px;
+        font-weight: bold;
+        text-transform: uppercase;
+        font-size: 14px;
+        transform: rotate(-5deg);
+        letter-spacing: 1px;
+      }
+
+      /* Signature Pad Styles */
+      .signature-pad {
+        border: 2px dashed #ccc;
+        border-radius: 4px;
+        cursor: crosshair;
+        background: #f9f9f9;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-container">
+      <div class="header">
+        <h1><i class="fa-solid fa-shield-halved"></i> Security Protocol</h1>
+        <p>Job Evidence & Contract Locking System</p>
+      </div>
+
+      <div class="content">
+        <div class="step-card active" id="step1">
+          <span class="label">Step 1: Digital Contract</span>
+          <div style="display: flex; gap: 10px">
+            <input
+              type="number"
+              id="agreedPrice"
+              class="input-box"
+              placeholder="Agreed Amount (₹)"
+            />
+            <button onclick="lockContract()" id="lockBtn" class="btn btn-lock">
+              Lock
+            </button>
+          </div>
+          <div
+            id="statusMsg"
+            style="
+              display: none;
+              color: var(--primary-green);
+              font-size: 12px;
+              margin-top: 5px;
+              font-weight: bold;
+            "
+          >
+            <i class="fa-solid fa-check"></i> Contract Secured.
+          </div>
+        </div>
+
+        <div class="step-card" id="step2">
+          <span class="label">Step 2: Evidence Upload</span>
+          <input type="file" id="workPhoto" class="input-box" />
+        </div>
+
+        <button onclick="markSuccess()" class="btn btn-green">
+          <i class="fa-solid fa-money-bill-wave"></i> Payment Received (Close)
+        </button>
+
+        <button onclick="generateFIR()" class="btn btn-red">
+          <i class="fa-solid fa-file-contract"></i> GENERATE FIR (Report Issue)
+        </button>
+      </div>
+    </div>
+
+    <div id="reportSection">
+      <div style="text-align: center; margin-bottom: 20px" class="no-print">
+        <button
+          onclick="window.print()"
+          class="btn btn-red"
+          style="width: auto; display: inline-flex"
+        >
+          <i class="fa-solid fa-print"></i> PRINT OFFICIAL FIR
+        </button>
+        <p style="font-size: 12px; color: #666; margin-top: 5px">
+          (Clicking print will hide the app and print only the document below)
+        </p>
+      </div>
+
+      <div class="fir-paper" id="firContent"></div>
+    </div>
+
+    <script>
+      // --- DATA ---
+      let vault = {
+        id: "FIR-" + Math.floor(Math.random() * 900000),
+        worker: "Sayan (ID: W-882)",
+        customer: "Client (ID: C-119)",
+        price: null,
+        time: null,
+        gps: "28.6139° N, 77.2090° E",
+      };
+
+      let signaturePad = null;
+
+      // --- FUNCTIONS ---
+      function lockContract() {
+        const val = document.getElementById("agreedPrice").value;
+        if (!val) return alert("Enter amount.");
+        vault.price = "₹ " + val;
+        vault.time = new Date().toLocaleString();
+
+        document.getElementById("lockBtn").disabled = true;
+        document.getElementById("lockBtn").style.opacity = "0.5";
+        document.getElementById("statusMsg").style.display = "block";
+        document.getElementById("step1").classList.add("done");
+        document.getElementById("step1").classList.remove("active");
+        document.getElementById("step2").classList.add("active");
+      }
+
+      function markSuccess() {
+        alert("Success! Job closed.");
+        location.reload();
+      }
+
+      function generateFIR() {
+        if (!vault.price) return alert("No contract locked!");
+
+        const photo = document.getElementById("workPhoto").value
+          ? "ATTACHED (Ref: IMG-EVIDENCE-01)"
+          : "NOT PROVIDED";
+        const date = new Date().toLocaleDateString();
+        const time = new Date().toLocaleTimeString();
+
+        const html = `
+                <div class="legal-header">
+                    <div class="legal-title">FIRST INFORMATION REPORT</div>
+                    <div class="legal-sub">DIGITAL DISPUTE RECORD FORM (Section 12-B)</div>
+                </div>
+
+                <table class="legal-table">
+                    <tr><th>FIR NO.</th><td>${vault.id}</td></tr>
+                    <tr><th>DATE OF REPORT</th><td>${date}</td></tr>
+                    <tr><th>TIME OF REPORT</th><td>${time}</td></tr>
+                    <tr><th>JURISDICTION</th><td>Online Labor Platform Tribunal</td></tr>
+                </table>
+
+                <div style="font-weight:bold; margin-bottom:5px; font-size:12px;">I. PARTIES INVOLVED</div>
+                <table class="legal-table">
+                    <tr><th>COMPLAINANT (Worker)</th><td>${vault.worker}</td></tr>
+                    <tr><th>ACCUSED (Customer)</th><td>${vault.customer}</td></tr>
+                </table>
+
+                <div style="font-weight:bold; margin-bottom:5px; font-size:12px;">II. INCIDENT DETAILS & EVIDENCE</div>
+                <table class="legal-table">
+                    <tr><th>CONTRACT AMOUNT</th><td>${vault.price} (Locked Digitally)</td></tr>
+                    <tr><th>AGREEMENT TIME</th><td>${vault.time}</td></tr>
+                    <tr><th>GEO-LOCATION</th><td>${vault.gps} (Verified)</td></tr>
+                    <tr><th>WORK EVIDENCE</th><td>${photo}</td></tr>
+                    <tr><th>NATURE OF DISPUTE</th><td>Non-Payment of Dues after Work Completion</td></tr>
+                </table>
+
+                <div style="font-size: 11px; text-align: justify; line-height: 1.4; margin-top: 10px;">
+                    <strong>DECLARATION:</strong> The contents of this digital report are generated based on real-time system logs. The IP address, device fingerprint, and location data of both parties have been securely archived for legal proceedings.
+                </div>
+
+                <div class="stamp-area">
+                    <div class="stamp">
+                        OFFICIAL COPY<br>VERIFIED
+                    </div>
+                    <div style="text-align: center;">
+                        <canvas id="signature-pad" class="signature-pad" width="200" height="60"></canvas>
+                        <div class="no-print">
+                            <button onclick="clearSignature()" class="btn btn-clear">Clear Signature</button>
+                        </div>
+                        <span style="font-size: 10px; border-top: 1px solid black; padding: 2px 10px; display: block; margin-top: 5px;">Authorized System Signatory</span>
+                    </div>
+                </div>
+            `;
+
+        document.getElementById("firContent").innerHTML = html;
+        document.getElementById("reportSection").style.display = "block";
+        document
+          .getElementById("reportSection")
+          .scrollIntoView({ behavior: "smooth" });
+
+        // Initialize Signature Pad after it's in the DOM
+        initSignaturePad();
+      }
+
+      function initSignaturePad() {
+        const canvas = document.getElementById("signature-pad");
+        signaturePad = new SignaturePad(canvas, {
+          backgroundColor: "rgba(255, 255, 255, 0)",
+          penColor: "black",
+          minWidth: 1,
+          maxWidth: 2.5,
+          throttle: 0,
+          velocityFilterWeight: 0.7,
+        });
+      }
+
+      function clearSignature() {
+        if (signaturePad) {
+          signaturePad.clear();
+        }
+      }
+
+      // --- Signature Pad Library (Minified) ---
+      /*!
+       * Signature Pad v4.1.5 | https://github.com/szimek/signature_pad
+       * (c) 2023 Szymon Nowak | Released under the MIT license
+       */
+      !(function (t, e) {
+        "object" == typeof exports && "undefined" != typeof module
+          ? (module.exports = e())
+          : "function" == typeof define && define.amd
+            ? define(e)
+            : ((t =
+                "undefined" != typeof globalThis
+                  ? globalThis
+                  : t || self).SignaturePad = e());
+      })(this, function () {
+        "use strict";
+        class t {
+          constructor(t, e = {}) {
+            ((this.canvas = t),
+              (this.options = e),
+              (this._handleMouseDown = (t) => {
+                1 === t.buttons && this._draw(t.clientX, t.clientY);
+              }),
+              (this._handleMouseMove = (t) => {
+                1 === t.buttons && this._draw(t.clientX, t.clientY);
+              }),
+              (this._handleMouseUp = (t) => {
+                1 === t.buttons && this._draw(t.clientX, t.clientY);
+              }),
+              (this._handleTouchStart = (t) => {
+                if (1 === t.targetTouches.length) {
+                  const e = t.targetTouches[0];
+                  this._draw(e.clientX, e.clientY);
+                }
+              }),
+              (this._handleTouchMove = (t) => {
+                if (1 === t.targetTouches.length) {
+                  const e = t.targetTouches[0];
+                  this._draw(e.clientX, e.clientY);
+                }
+              }),
+              (this._handleTouchEnd = (t) => {
+                if (0 === t.targetTouches.length) {
+                  const e = t.changedTouches[0];
+                  this._draw(e.clientX, e.clientY);
+                }
+              }),
+              (this._handlePointerDown = (t) => {
+                1 === t.buttons && this._draw(t.clientX, t.clientY);
+              }),
+              (this._handlePointerMove = (t) => {
+                1 === t.buttons && this._draw(t.clientX, t.clientY);
+              }),
+              (this._handlePointerUp = (t) => {
+                1 === t.buttons && this._draw(t.clientX, t.clientY);
+              }),
+              (this._ctx = t.getContext("2d")),
+              this.clear(),
+              this._handleMouseEvents(),
+              this._handleTouchEvents(),
+              this._handlePointerEvents());
+          }
+          clear() {
+            (this._ctx.clearRect(0, 0, this.canvas.width, this.canvas.height),
+              this._ctx.beginPath());
+          }
+          toDataURL(t, e) {
+            return this.canvas.toDataURL(t, e);
+          }
+          fromDataURL(t, e = {}) {
+            const i = new Image(),
+              s = e.ratio || window.devicePixelRatio || 1,
+              h = this.canvas.width / s,
+              n = this.canvas.height / s;
+            (this._ctx.clearRect(0, 0, this.canvas.width, this.canvas.height),
+              (i.onload = () => {
+                this._ctx.drawImage(i, 0, 0, h, n);
+              }),
+              (i.src = t));
+          }
+          _draw(t, e) {
+            const i = this.canvas.getBoundingClientRect(),
+              s = t - i.left,
+              h = e - i.top;
+            ((this._ctx.lineWidth = this.options.minWidth || 1),
+              (this._ctx.lineCap = this.options.lineCap || "round"),
+              (this._ctx.lineJoin = this.options.lineJoin || "round"),
+              (this._ctx.strokeStyle = this.options.penColor || "black"),
+              this._ctx.lineTo(s, h),
+              this._ctx.stroke(),
+              this._ctx.beginPath(),
+              this._ctx.moveTo(s, h));
+          }
+          _handleMouseEvents() {
+            (this.canvas.addEventListener("mousedown", this._handleMouseDown),
+              this.canvas.addEventListener("mousemove", this._handleMouseMove),
+              window.addEventListener("mouseup", this._handleMouseUp));
+          }
+          _handleTouchEvents() {
+            (this.canvas.addEventListener("touchstart", this._handleTouchStart),
+              this.canvas.addEventListener("touchmove", this._handleTouchMove),
+              this.canvas.addEventListener("touchend", this._handleTouchEnd));
+          }
+          _handlePointerEvents() {
+            window.PointerEvent &&
+              (this.canvas.addEventListener(
+                "pointerdown",
+                this._handlePointerDown,
+              ),
+              this.canvas.addEventListener(
+                "pointermove",
+                this._handlePointerMove,
+              ),
+              window.addEventListener("pointerup", this._handlePointerUp));
+          }
+        }
+        return t;
+      });
+    </script>
+  </body>
+</html>

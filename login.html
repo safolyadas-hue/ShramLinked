@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WorkConnect - Unified Login</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+        * { box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+
+        body { 
+            height: 100vh; display: flex; align-items: center; justify-content: center; 
+            background: radial-gradient(circle at 10% 20%, rgb(0, 65, 130) 0%, rgb(0, 20, 50) 90%);
+            margin: 0;
+        }
+
+        .card {
+            background: #eef5f9;
+            width: 450px;
+            padding: 40px;
+            border-radius: 24px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            text-align: center;
+            position: relative;
+            transition: height 0.4s ease;
+            height: 580px; 
+            overflow: hidden; 
+        }
+
+        h2 { color: #004182; margin-bottom: 20px; font-weight: 700; font-size: 24px; }
+
+        /* --- TOGGLE SWITCH --- */
+        .toggle-container {
+            position: relative;
+            background: #dce6ef;
+            height: 50px;
+            border-radius: 25px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 4px;
+            margin-bottom: 25px;
+            box-shadow: inset 2px 2px 5px rgba(0,0,0,0.1), inset -2px -2px 5px rgba(255,255,255,0.7);
+            cursor: pointer;
+        }
+
+        .glider {
+            position: absolute;
+            top: 4px; left: 4px;
+            width: calc(50% - 4px); height: 42px;
+            background: white; border-radius: 22px;
+            transition: transform 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15); z-index: 1;
+        }
+
+        .toggle-option {
+            flex: 1; z-index: 2; font-weight: 600; font-size: 14px;
+            color: #7a8b9a; text-align: center; transition: color 0.3s; user-select: none;
+        }
+
+        .toggle-container.active-worker .opt-customer { color: #7a8b9a; }
+        .toggle-container.active-worker .opt-worker { color: #004182; }
+        .toggle-container:not(.active-worker) .opt-customer { color: #004182; }
+
+        /* --- SLIDER --- */
+        .slider-mask { width: 100%; overflow: hidden; height: 100%; }
+        .forms-slider {
+            display: flex; width: 200%; 
+            transition: transform 0.5s cubic-bezier(0.25, 0.8, 0.25, 1);
+            align-items: flex-start;
+        }
+        .form-panel { width: 50%; padding: 5px; flex-shrink: 0; }
+
+        /* --- INPUTS --- */
+        .input-row { display: flex; gap: 10px; }
+        .input-group { text-align: left; margin-bottom: 12px; position: relative; }
+        
+        label { 
+            font-size: 12px; font-weight: 600; color: #4a5a6a; 
+            margin-bottom: 4px; display: block; margin-left: 5px; 
+            display: flex; justify-content: space-between;
+        }
+        
+        .suggest-link { color: #0073b1; cursor: pointer; font-size: 10px; text-decoration: underline; }
+
+        input { 
+            width: 100%; padding: 12px; border: none; background: #eef5f9; border-radius: 12px;
+            box-shadow: inset 3px 3px 7px rgba(163, 177, 198, 0.6), inset -3px -3px 7px rgba(255, 255, 255, 0.8);
+            outline: none; color: #333; font-size: 13px;
+        }
+        input:focus { 
+            box-shadow: inset 1px 1px 3px rgba(163, 177, 198, 0.4), inset -1px -1px 3px rgba(255, 255, 255, 0.9), 0 0 0 2px #0073b1; 
+        }
+
+        /* Password Eye */
+        .password-wrapper { position: relative; }
+        .toggle-password {
+            position: absolute; right: 15px; top: 50%; transform: translateY(-50%);
+            color: #7a8b9a; cursor: pointer; font-size: 14px;
+        }
+        .toggle-password:hover { color: #004182; }
+
+        /* Buttons */
+        .btn-submit {
+            width: 100%; padding: 12px; border: none; border-radius: 12px;
+            font-weight: 600; font-size: 15px; color: white; margin-top: 10px; cursor: pointer;
+            box-shadow: 0 10px 20px rgba(0, 115, 177, 0.3); transition: 0.3s;
+        }
+        .btn-cust { background: linear-gradient(145deg, #007bc4, #0066a3); }
+        .btn-cust:hover { background: linear-gradient(145deg, #0085d1, #006eb0); transform: translateY(-2px); }
+        .btn-work { background: linear-gradient(145deg, #00c48c, #008f66); box-shadow: 0 10px 20px rgba(0, 196, 140, 0.3); }
+        .btn-work:hover { background: linear-gradient(145deg, #00d699, #00a375); transform: translateY(-2px); }
+
+    </style>
+</head>
+<body>
+
+    <div class="card" id="mainCard">
+        <h2 id="headerTitle">Customer Login</h2>
+        
+        <div class="toggle-container" id="toggleSwitch" onclick="toggleRole()">
+            <div class="glider"></div>
+            <div class="toggle-option opt-customer">Customer</div>
+            <div class="toggle-option opt-worker">Worker / Labor</div>
+        </div>
+
+        <div class="slider-mask">
+            <div class="forms-slider" id="formsSlider">
+                
+                <div class="form-panel">
+                    <form onsubmit="handleLogin(event, 'Customer')">
+                        <div class="input-group">
+                            <label>Full Name</label>
+                            <input type="text" id="c_name" placeholder="John Doe" required>
+                        </div>
+                        <div class="input-group">
+                            <label>Location</label>
+                            <input type="text" id="c_loc" placeholder="City, Area" required>
+                        </div>
+                        
+                        <div class="input-group">
+                            <label>Email Address</label>
+                            <input type="email" placeholder="customer@example.com" required>
+                        </div>
+
+                        <div class="input-group">
+                            <label>
+                                Password 
+                                <span class="suggest-link" onclick="suggestPassword('custPass')">Suggest Strong Password?</span>
+                            </label>
+                            <div class="password-wrapper">
+                                <input type="password" id="custPass" placeholder="Enter password" required>
+                                <i class="fa-solid fa-eye toggle-password" onclick="togglePassVisibility('custPass', this)"></i>
+                            </div>
+                        </div>
+                        
+                        <button class="btn-submit btn-cust">Find Workers</button>
+                    </form>
+                </div>
+
+                <div class="form-panel">
+                    <form onsubmit="handleLogin(event, 'Worker')">
+                        <div class="input-row">
+                            <div class="input-group" style="width: 50%;">
+                                <label>Name</label>
+                                <input type="text" id="w_name" placeholder="Your Name" required>
+                            </div>
+                            <div class="input-group" style="width: 50%;">
+                                <label>Skill</label>
+                                <input type="text" id="w_skill" placeholder="e.g. Plumber" required>
+                            </div>
+                        </div>
+
+                        <div class="input-group">
+                            <label>Email Address</label>
+                            <input type="email" placeholder="worker@example.com" required>
+                        </div>
+
+                        <div class="input-group">
+                            <label>
+                                Password 
+                                <span class="suggest-link" onclick="suggestPassword('workerPass')">Suggest Strong Password?</span>
+                            </label>
+                            <div class="password-wrapper">
+                                <input type="password" id="workerPass" placeholder="Enter password" required>
+                                <i class="fa-solid fa-eye toggle-password" onclick="togglePassVisibility('workerPass', this)"></i>
+                            </div>
+                        </div>
+
+                        <div class="input-row">
+                            <div class="input-group" style="width: 50%;">
+                                <label>Experience (Yrs)</label>
+                                <input type="number" id="expInput" placeholder="0-50" oninput="validateExperience(this)" required>
+                            </div>
+                            <div class="input-group" style="width: 50%;">
+                                <label>Charges / Hour</label>
+                                <input type="number" placeholder="₹ Amount" min="0" required>
+                            </div>
+                        </div>
+
+                        <button class="btn-submit btn-work">Register & Find Jobs</button>
+                    </form>
+                </div>
+
+            </div>
+        </div>
+    </div>
+<script>
+    let isWorker = false;
+    const toggleSwitch = document.getElementById('toggleSwitch');
+    const slider = document.getElementById('formsSlider');
+    const glider = document.querySelector('.glider');
+    const title = document.getElementById('headerTitle');
+    const card = document.getElementById('mainCard');
+
+    function toggleRole() {
+        isWorker = !isWorker;
+        if (isWorker) {
+            glider.style.transform = 'translateX(100%)';
+            slider.style.transform = 'translateX(-50%)';
+            toggleSwitch.classList.add('active-worker');
+            title.innerText = "Worker Signup";
+            title.style.color = "#008f66";
+            card.style.height = "620px";
+        } else {
+            glider.style.transform = 'translateX(0)';
+            slider.style.transform = 'translateX(0)';
+            toggleSwitch.classList.remove('active-worker');
+            title.innerText = "Customer Signup";
+            title.style.color = "#004182";
+            card.style.height = "580px";
+        }
+    }
+
+    // --- REUSABLE FUNCTIONS ---
+    function validateExperience(input) {
+        let val = parseInt(input.value);
+        if (val < 0) input.value = 0;
+        if (val > 50) input.value = 50;
+    }
+    function togglePassVisibility(id, iconElement) {
+        const passInput = document.getElementById(id);
+        if (passInput.type === "password") {
+            passInput.type = "text";
+            iconElement.classList.remove('fa-eye');
+            iconElement.classList.add('fa-eye-slash');
+        } else {
+            passInput.type = "password";
+            iconElement.classList.remove('fa-eye-slash');
+            iconElement.classList.add('fa-eye');
+        }
+    }
+    function suggestPassword(targetId) {
+        const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*";
+        let password = "";
+        for (let i = 0; i < 12; i++) {
+            password += chars.charAt(Math.floor(Math.random() * chars.length));
+        }
+        document.getElementById(targetId).value = password;
+        document.getElementById(targetId).type = "text";
+    }
+
+    // --- UPDATED LOGIN LOGIC TO SAVE DATA ---
+    function handleLogin(e, role) {
+        e.preventDefault();
+        
+        if (role === 'Worker') {
+            // 1. Capture Worker Inputs
+            const wName = document.getElementById('w_name').value;
+            const wSkill = document.getElementById('w_skill').value;
+            
+            // 2. Create Profile Object
+            const workerProfile = {
+                name: wName,
+                skill: wSkill
+            };
+            
+            // 3. Save to localStorage so worker.html can read it
+            localStorage.setItem("wc_workerProfile", JSON.stringify(workerProfile));
+            
+            // 4. Redirect
+            window.location.href = 'worker.html'; 
+            
+        } else {
+            // 1. Capture Customer Inputs
+            const cName = document.getElementById('c_name').value;
+            const cLoc = document.getElementById('c_loc').value;
+            
+            // 2. Create User Object for customer.html
+            const userObj = {
+                name: cName,
+                location: cLoc,
+                wallet: 5000,
+                bookings: []
+            };
+
+            // 3. Save to localStorage
+            localStorage.setItem("user", JSON.stringify(userObj));
+            
+            // 4. Redirect
+            window.location.href = 'customer.html'; 
+        }
+    }
+</script>
+</body>
+</html>

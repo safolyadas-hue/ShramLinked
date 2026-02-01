@@ -1,0 +1,605 @@
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>WorkConnect - Professional Map</title>
+
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet.markercluster/dist/MarkerCluster.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet.markercluster/dist/MarkerCluster.Default.css"
+    />
+
+    <style>
+      :root {
+        /* LinkedIn / Professional Palette */
+        --brand-blue: #0a66c2;
+        --brand-blue-hover: #004182;
+        --bg-body: #f3f2ef;
+        --bg-card: #ffffff;
+        --text-dark: #191919;
+        --text-sub: #666666;
+        --border-color: #e0e0e0;
+        --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.1);
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
+          Arial, sans-serif;
+        background-color: var(--bg-body);
+        color: var(--text-dark);
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      /* 1. LINKEDIN-STYLE HEADER */
+      .navbar {
+        height: 60px;
+        background: var(--bg-card);
+        border-bottom: 1px solid var(--border-color);
+        display: flex;
+        align-items: center;
+        padding: 0 24px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        z-index: 2000;
+        gap: 20px;
+      }
+
+      .logo {
+        font-size: 1.4rem;
+        font-weight: 700;
+        color: var(--brand-blue);
+        letter-spacing: -0.5px;
+      }
+
+      .search-container {
+        display: flex;
+        align-items: center;
+        background: #eef3f8; /* LinkedIn search bar bg */
+        border-radius: 4px;
+        padding: 0 10px;
+        height: 34px;
+        width: 300px;
+        transition: 0.2s;
+      }
+
+      .search-container:focus-within {
+        width: 400px;
+        border: 2px solid var(--text-dark);
+      }
+
+      .search-container input {
+        border: none;
+        background: transparent;
+        outline: none;
+        padding: 0 8px;
+        font-size: 0.9rem;
+        width: 100%;
+        color: var(--text-dark);
+      }
+
+      /* 2. MAIN LAYOUT */
+      .main-content {
+        flex: 1;
+        position: relative;
+        display: flex;
+      }
+
+      /* Sidebar / Filter Panel */
+      .sidebar {
+        position: absolute;
+        top: 20px;
+        left: 20px;
+        width: 320px;
+        background: var(--bg-card);
+        border-radius: 8px;
+        border: 1px solid var(--border-color);
+        box-shadow: var(--shadow-sm);
+        z-index: 1000;
+        display: flex;
+        flex-direction: column;
+        max-height: calc(100vh - 100px);
+      }
+
+      .sidebar-header {
+        padding: 16px;
+        border-bottom: 1px solid var(--border-color);
+      }
+
+      .sidebar-header h3 {
+        font-size: 1rem;
+        margin-bottom: 8px;
+      }
+
+      .location-btn {
+        width: 100%;
+        padding: 8px;
+        background: transparent;
+        border: 1px solid var(--brand-blue);
+        color: var(--brand-blue);
+        border-radius: 16px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+      }
+
+      .location-btn:hover {
+        background: #eef3f8;
+        box-shadow: inset 0 0 0 1px var(--brand-blue);
+      }
+
+      .range-wrapper {
+        margin-top: 12px;
+      }
+      .range-header {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.8rem;
+        color: var(--text-sub);
+        margin-bottom: 4px;
+      }
+
+      input[type="range"] {
+        width: 100%;
+        accent-color: var(
+          --text-sub
+        ); /* LinkedIn uses neutral sliders usually */
+        cursor: pointer;
+      }
+
+      /* Results List */
+      .results-list {
+        overflow-y: auto;
+        flex: 1;
+        padding: 8px;
+      }
+
+      .worker-card {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 12px;
+        border-bottom: 1px solid #eee;
+        cursor: pointer;
+        transition: 0.2s;
+        border-radius: 8px;
+      }
+
+      .worker-card:hover {
+        background: #f3f2ef;
+      }
+
+      .worker-avatar {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        object-fit: cover;
+      }
+
+      .worker-info h4 {
+        font-size: 0.95rem;
+        color: rgba(0, 0, 0, 0.9);
+        font-weight: 600;
+        margin-bottom: 2px;
+      }
+      .worker-info p {
+        font-size: 0.8rem;
+        color: var(--text-sub);
+        line-height: 1.3;
+      }
+      .connect-text {
+        color: var(--text-sub);
+        font-size: 0.75rem;
+        margin-top: 4px;
+      }
+
+      /* 3. MAP STYLES */
+      #map {
+        width: 100%;
+        height: 100%;
+        z-index: 1;
+      }
+
+      /* Cluster Styles (The 'Numbers' view) */
+      .marker-cluster-small,
+      .marker-cluster-medium,
+      .marker-cluster-large {
+        background-color: rgba(10, 102, 194, 0.2) !important; /* Blue tint */
+      }
+      .marker-cluster div {
+        background-color: var(--brand-blue);
+        color: white;
+        font-weight: bold;
+      }
+
+      /* Custom Pin */
+      .custom-pin {
+        border: 2px solid white;
+        border-radius: 50%;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+        background: white;
+        overflow: hidden;
+        transition: transform 0.2s;
+      }
+      .custom-pin img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .custom-pin:hover {
+        transform: scale(1.15);
+        border-color: var(--brand-blue);
+      }
+
+      /* Popup */
+      .leaflet-popup-content-wrapper {
+        border-radius: 8px;
+        padding: 0;
+        overflow: hidden;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      }
+      .leaflet-popup-content {
+        margin: 0;
+        width: 240px !important;
+      }
+
+      .popup-header {
+        background: url("https://static.licdn.com/aero-v1/sc/h/55k1z8997gh8dwtihm11aajyq")
+          no-repeat center; /* Generic Linkedin banner */
+        background-size: cover;
+        height: 60px;
+        background-color: #a0b4b7;
+      }
+      .popup-body {
+        padding: 12px;
+        text-align: center;
+        margin-top: -30px;
+      }
+      .popup-avatar {
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        border: 3px solid white;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      }
+      .popup-btn {
+        width: 100%;
+        margin-top: 10px;
+        padding: 6px;
+        border-radius: 16px;
+        border: 1px solid var(--brand-blue);
+        background: transparent;
+        color: var(--brand-blue);
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .popup-btn:hover {
+        background: rgba(10, 102, 194, 0.1);
+        border-width: 2px;
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="navbar">
+      <div class="logo">WorkConnect</div>
+      <div class="search-container">
+        <span>🔍</span>
+        <input
+          type="text"
+          id="searchInput"
+          placeholder="Search by city, zip, or skill..."
+          onkeydown="if (event.key === 'Enter') searchLocation();"
+        />
+      </div>
+    </nav>
+
+    <div class="main-content">
+      <aside class="sidebar">
+        <div class="sidebar-header">
+          <h3>Find Professionals</h3>
+          <button
+            class="location-btn"
+            onclick="useMyLocation()"
+            id="btnLocation"
+          >
+            <span>📍</span> Use current location
+          </button>
+
+          <div class="range-wrapper">
+            <div class="range-header">
+              <span>Distance</span>
+              <span id="radiusValue">5 km</span>
+            </div>
+            <input
+              type="range"
+              id="distanceRange"
+              min="1"
+              max="50"
+              value="5"
+              oninput="updateRadius(this.value)"
+            />
+          </div>
+        </div>
+
+        <div class="results-list" id="workersList">
+          <div
+            style="
+              text-align: center;
+              padding: 20px;
+              color: #666;
+              font-size: 0.9rem;
+            "
+          >
+            Loading professionals...
+          </div>
+        </div>
+      </aside>
+
+      <div id="map"></div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.markercluster/dist/leaflet.markercluster.js"></script>
+
+    <script>
+      // --- CONFIG ---
+      const roles = [
+        "Electrician",
+        "Plumber",
+        "Carpenter",
+        "Painter",
+        "Mechanic",
+      ];
+      const names = [
+        "Raju S.",
+        "Amit K.",
+        "Sunita M.",
+        "Rahul V.",
+        "Priya D.",
+        "Vikram S.",
+        "Anita R.",
+        "Suresh P.",
+      ];
+      let map, markersLayer, searchCircle;
+      let allWorkers = [];
+      let currentCenter = [28.6139, 77.209]; // Default: Delhi
+
+      function initMap() {
+        // 1. Setup Map with Light/Professional Tiles
+        map = L.map("map", { zoomControl: false }).setView(currentCenter, 13);
+
+        // "CartoDB Positron" (The clean grey/white map style)
+        L.tileLayer(
+          "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
+          {
+            attribution: "&copy; OpenStreetMap &copy; CARTO",
+            maxZoom: 20,
+          },
+        ).addTo(map);
+
+        L.control.zoom({ position: "bottomright" }).addTo(map);
+
+        // 2. Setup Clustering (Blue Circles)
+        markersLayer = L.markerClusterGroup({
+          showCoverageOnHover: false,
+          maxClusterRadius: 60,
+        });
+        map.addLayer(markersLayer);
+
+        // 3. Start
+        generateFakeWorkers(currentCenter);
+        updateRadius(5);
+      }
+
+      // --- DATA GENERATION ---
+      function generateFakeWorkers(center) {
+        markersLayer.clearLayers();
+        allWorkers = [];
+
+        for (let i = 0; i < 80; i++) {
+          const lat = center[0] + (Math.random() - 0.5) * 0.08;
+          const lng = center[1] + (Math.random() - 0.5) * 0.08;
+
+          const worker = {
+            id: i,
+            name: names[Math.floor(Math.random() * names.length)],
+            role: roles[Math.floor(Math.random() * roles.length)],
+            lat: lat,
+            lng: lng,
+            avatar: `https://i.pravatar.cc/150?img=${(i % 50) + 10}`,
+            connections: Math.floor(Math.random() * 500) + "+ connections",
+          };
+          allWorkers.push(worker);
+          addWorkerToMap(worker);
+        }
+        filterWorkersInRadius(5);
+      }
+
+      function addWorkerToMap(worker) {
+        const customIcon = L.divIcon({
+          className: "custom-pin-container",
+          html: `<div class="custom-pin" style="width: 40px; height: 40px;">
+                        <img src="${worker.avatar}" />
+                       </div>`,
+          iconSize: [40, 40],
+          iconAnchor: [20, 20],
+          popupAnchor: [0, -20],
+        });
+
+        const marker = L.marker([worker.lat, worker.lng], { icon: customIcon });
+
+        // Professional Profile Card Popup
+        const popupContent = `
+                <div class="popup-header"></div>
+                <div class="popup-body">
+                    <img src="${worker.avatar}" class="popup-avatar">
+                    <h3 style="margin: 8px 0 2px 0; font-size: 1rem;">${worker.name}</h3>
+                    <p style="margin: 0; color: #666; font-size: 0.8rem;">${worker.role}</p>
+                    <p style="margin: 4px 0 10px 0; color: #666; font-size: 0.7rem;">${worker.connections}</p>
+                    <button class="popup-btn">Connect</button>
+                </div>
+            `;
+
+        marker.bindPopup(popupContent);
+        markersLayer.addLayer(marker);
+        worker.marker = marker;
+      }
+
+      // --- LOGIC ---
+      function updateRadius(val) {
+        const km = parseInt(val);
+        document.getElementById("radiusValue").innerText = km + " km";
+
+        if (searchCircle) map.removeLayer(searchCircle);
+
+        // Light blue circle
+        searchCircle = L.circle(map.getCenter(), {
+          color: "#0a66c2",
+          fillColor: "#0a66c2",
+          fillOpacity: 0.05,
+          weight: 1,
+          radius: km * 1000,
+        }).addTo(map);
+
+        filterWorkersInRadius(km);
+      }
+
+      function filterWorkersInRadius(radiusKm) {
+        const center = map.getCenter();
+        const listContainer = document.getElementById("workersList");
+        listContainer.innerHTML = "";
+
+        let count = 0;
+
+        allWorkers.forEach((worker) => {
+          const workerLatLng = L.latLng(worker.lat, worker.lng);
+          const distance = center.distanceTo(workerLatLng) / 1000;
+
+          if (distance <= radiusKm) {
+            count++;
+            const card = document.createElement("div");
+            card.className = "worker-card";
+            card.innerHTML = `
+                        <img src="${worker.avatar}" class="worker-avatar">
+                        <div class="worker-info">
+                            <h4>${worker.name}</h4>
+                            <p>${worker.role}</p>
+                            <p class="connect-text">${distance.toFixed(1)} km away</p>
+                        </div>
+                    `;
+            card.onclick = () => {
+              map.flyTo([worker.lat, worker.lng], 15);
+              markersLayer.zoomToShowLayer(worker.marker, function () {
+                worker.marker.openPopup();
+              });
+            };
+            listContainer.appendChild(card);
+          }
+        });
+
+        if (count === 0)
+          listContainer.innerHTML = `<div style="padding:20px; text-align:center; color:#666;">No professionals found in this area. Try increasing the radius.</div>`;
+      }
+
+      // --- LIVE LOCATION FIX ---
+      function useMyLocation() {
+        const btn = document.getElementById("btnLocation");
+        const originalText = btn.innerHTML;
+
+        // 1. Check Browser Support
+        if (!navigator.geolocation) {
+          alert("Geolocation is not supported by your browser.");
+          return;
+        }
+
+        btn.innerHTML = "<span>⌛</span> Locating...";
+
+        // 2. Request Position with explicit error handling
+        navigator.geolocation.getCurrentPosition(
+          (position) => {
+            // Success
+            const lat = position.coords.latitude;
+            const lng = position.coords.longitude;
+
+            map.setView([lat, lng], 14);
+            generateFakeWorkers([lat, lng]); // Refresh data at new location
+            updateRadius(document.getElementById("distanceRange").value);
+
+            btn.innerHTML = originalText;
+          },
+          (error) => {
+            // Error Handling
+            btn.innerHTML = originalText;
+            let msg = "Unknown error.";
+            switch (error.code) {
+              case error.PERMISSION_DENIED:
+                msg = "User denied the request for Geolocation.";
+                break;
+              case error.POSITION_UNAVAILABLE:
+                msg = "Location information is unavailable.";
+                break;
+              case error.TIMEOUT:
+                msg = "The request to get user location timed out.";
+                break;
+            }
+            alert(
+              "Location Error: " +
+                msg +
+                "\n\nNote: For security, some browsers only allow Location on HTTPS or localhost.",
+            );
+          },
+          { enableHighAccuracy: true, timeout: 10000 },
+        );
+      }
+
+      async function searchLocation() {
+        const query = document.getElementById("searchInput").value;
+        if (!query) return;
+
+        const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}`;
+        try {
+          const response = await fetch(url);
+          const data = await response.json();
+          if (data.length > 0) {
+            const lat = parseFloat(data[0].lat);
+            const lon = parseFloat(data[0].lon);
+            map.setView([lat, lon], 13);
+            generateFakeWorkers([lat, lon]);
+            updateRadius(document.getElementById("distanceRange").value);
+          } else {
+            alert("Location not found.");
+          }
+        } catch (e) {
+          console.error(e);
+        }
+      }
+
+      initMap();
+    </script>
+  </body>
+</html>

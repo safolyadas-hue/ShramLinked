@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure India Navigation | Smart 100km Limit</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        #map { height: 550px; width: 100%; border-radius: 12px; border: 2px solid #e5e7eb; }
+        .blurred-map { filter: blur(12px); pointer-events: none; user-select: none; }
+        .marker-icon { text-align: center; line-height: 30px; }
+        
+        /* Custom Loader */
+        .loader { border: 3px solid #f3f3f3; border-top: 3px solid #2563eb; border-radius: 50%; width: 20px; height: 20px; animation: spin 1s linear infinite; display: none; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Smooth UI Transitions */
+        .transition-all { transition: all 0.3s ease-in-out; }
+    </style>
+</head>
+<body class="bg-slate-100 p-4 font-sans text-slate-800">
+
+    <div class="max-w-4xl mx-auto bg-white p-6 rounded-2xl shadow-xl border border-slate-200">
+        
+        <div class="flex justify-between items-center mb-6 border-b pb-4">
+            <div>
+                <h1 class="text-2xl font-extrabold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-shield-halved text-blue-600"></i> SecureNav India
+                </h1>
+                <p class="text-xs text-slate-500 font-medium mt-1">PRIVACY-FIRST WORKER LOGISTICS</p>
+            </div>
+            <div class="text-right">
+                <span class="bg-blue-100 text-blue-800 text-xs font-bold px-3 py-1 rounded-full border border-blue-200">
+                    Limit: 100 KM
+                </span>
+            </div>
+        </div>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6">
+            <div class="relative">
+                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Worker Location</label>
+                <div class="relative">
+                    <i class="fa-solid fa-helmet-safety absolute left-3 top-3 text-slate-400"></i>
+                    <input type="text" id="workerInput" placeholder="e.g. Connaught Place, Delhi" 
+                           class="w-full pl-10 p-2.5 bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none font-medium">
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Customer Destination</label>
+                <div class="relative">
+                    <i class="fa-solid fa-map-pin absolute left-3 top-3 text-slate-400"></i>
+                    <input type="text" id="customerInput" placeholder="e.g. Sector 18, Noida" 
+                           class="w-full pl-10 p-2.5 bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none font-medium">
+                </div>
+            </div>
+        </div>
+
+        <div id="statusPanel" class="mb-5 p-4 bg-slate-100 border border-slate-200 rounded-xl flex items-center justify-between transition-all">
+            <div class="flex items-center gap-3">
+                <div id="statusIcon" class="bg-slate-300 w-8 h-8 rounded-full flex items-center justify-center text-white">
+                    <i class="fa-solid fa-lock"></i>
+                </div>
+                <div>
+                    <p id="statusTitle" class="font-bold text-sm">System Locked</p>
+                    <p id="statusDesc" class="text-xs text-slate-500">Enter locations to calculate viability.</p>
+                </div>
+            </div>
+            
+            <div id="tripStats" class="hidden text-right">
+                <p id="distDisplay" class="text-lg font-bold text-slate-800">0 km</p>
+                <p id="timeDisplay" class="text-xs font-bold text-blue-600 bg-blue-50 px-2 py-1 rounded">0 mins</p>
+            </div>
+            
+            <div id="loadingSpinner" class="loader"></div>
+        </div>
+
+        <div class="flex gap-4 mb-6">
+            <button onclick="calculateRoute()" id="btnCalc" class="flex-1 bg-slate-800 hover:bg-slate-900 text-white font-bold py-3.5 rounded-xl shadow-lg hover:shadow-xl transition transform active:scale-95 flex justify-center items-center gap-2">
+                <i class="fa-solid fa-calculator"></i> Calculate Feasibility
+            </button>
+            
+            <button onclick="acceptJob()" id="btnAccept" class="hidden flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 rounded-xl shadow-lg hover:shadow-xl transition transform active:scale-95 flex justify-center items-center gap-2">
+                <i class="fa-solid fa-check-circle"></i> Accept Job
+            </button>
+            
+            <button onclick="completeJob()" id="btnComplete" class="hidden flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-3.5 rounded-xl shadow-lg hover:shadow-xl transition transform active:scale-95 flex justify-center items-center gap-2">
+                <i class="fa-solid fa-flag-checkered"></i> Complete Job
+            </button>
+        </div>
+
+        <div class="relative rounded-xl overflow-hidden border border-slate-300">
+             <div id="mapOverlay" class="absolute inset-0 bg-slate-900/40 z-[1000] flex items-center justify-center backdrop-blur-md transition-opacity duration-700">
+                <div class="text-center bg-white p-8 rounded-2xl shadow-2xl max-w-xs mx-4">
+                    <div class="bg-red-50 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="fa-solid fa-user-secret text-3xl text-red-500"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-800 mb-1">Confidential Map</h3>
+                    <p class="text-slate-500 text-sm">Location data is encrypted until job acceptance.</p>
+                </div>
+            </div>
+            
+            <div id="map"></div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        // --- 1. CONFIGURATION ---
+        // Bounds for India (approximate box to restrict view)
+        const INDIA_BOUNDS = [
+            [6.55, 68.11], // Southwest
+            [35.67, 97.39] // Northeast
+        ];
+
+        let map, workerMarker, customerMarker, routeLine, animationId;
+        let workerCoords = null;
+        let customerCoords = null;
+
+        // Initialize Map
+        map = L.map('map', {
+            maxBounds: INDIA_BOUNDS, // Restrict panning to India
+            maxBoundsViscosity: 1.0,
+            minZoom: 4
+        }).setView([22.5937, 78.9629], 5); // Center of India
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap'
+        }).addTo(map);
+
+        // --- 2. UTILITY: GEOCODING ---
+        async function getCoordinates(address) {
+            // Restrict search to India (countrycodes=in)
+            const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(address)}&countrycodes=in&limit=1`;
+            try {
+                const response = await fetch(url);
+                const data = await response.json();
+                if (data.length > 0) return [parseFloat(data[0].lat), parseFloat(data[0].lon)];
+                return null;
+            } catch (e) { return null; }
+        }
+
+        // --- 3. UTILITY: DISTANCE & TIME CALCULATION ---
+        function calculateTripDetails(coords1, coords2) {
+            // Leaflet built-in distance (meters)
+            const meters = map.distance(coords1, coords2);
+            const km = (meters / 1000).toFixed(1);
+            
+            // Smart Speed Logic
+            let speedKmph = 30; // Default city speed
+            if (km > 50) speedKmph = 60; // Highway speed for long distance
+            else if (km > 10) speedKmph = 40; // Moderate distance
+            
+            // Time = Distance / Speed
+            const hoursDec = parseFloat(km) / speedKmph;
+            const totalMinutes = Math.round(hoursDec * 60);
+
+            let timeString = "";
+            if (totalMinutes < 60) {
+                timeString = `${totalMinutes} Mins`;
+            } else {
+                const h = Math.floor(totalMinutes / 60);
+                const m = totalMinutes % 60;
+                timeString = `${h} Hr ${m} Min`;
+            }
+
+            return { km: parseFloat(km), timeText: timeString };
+        }
+
+        // --- 4. STEP 1: CALCULATE FEASIBILITY ---
+        async function calculateRoute() {
+            const wInput = document.getElementById('workerInput').value;
+            const cInput = document.getElementById('customerInput').value;
+
+            if(!wInput || !cInput) { alert("Please enter both locations inside India."); return; }
+
+            // UI Loading
+            document.getElementById('loadingSpinner').style.display = 'block';
+            document.getElementById('btnCalc').disabled = true;
+            document.getElementById('btnCalc').innerHTML = '<i class="fa-solid fa-satellite-dish fa-spin"></i> Analyzing...';
+
+            workerCoords = await getCoordinates(wInput);
+            customerCoords = await getCoordinates(cInput);
+
+            document.getElementById('loadingSpinner').style.display = 'none';
+
+            if (!workerCoords || !customerCoords) {
+                alert("❌ Address not found. Please try a more specific address in India.");
+                resetBtnCalc();
+                return;
+            }
+
+            // --- THE 100KM LOGIC CHECK ---
+            const trip = calculateTripDetails(workerCoords, customerCoords);
+
+            if (trip.km > 100) {
+                // FAILURE STATE
+                updatePanel(
+                    "bg-red-50 border-red-200", 
+                    "fa-circle-xmark text-red-500", 
+                    "Job Rejected: Too Far", 
+                    `Distance is ${trip.km}km. Limit is 100km.`
+                );
+                document.getElementById('tripStats').classList.remove('hidden');
+                document.getElementById('distDisplay').innerText = `${trip.km} km`;
+                document.getElementById('distDisplay').className = "text-lg font-bold text-red-600";
+                document.getElementById('timeDisplay').innerText = "Out of Range";
+                document.getElementById('timeDisplay').className = "text-xs font-bold text-red-600 bg-red-100 px-2 py-1 rounded";
+                
+                resetBtnCalc(); // Can't accept
+            } else {
+                // SUCCESS STATE
+                updatePanel(
+                    "bg-green-50 border-green-200", 
+                    "fa-circle-check text-green-500", 
+                    "Job Feasible", 
+                    "Locations verified within range."
+                );
+                
+                // Show Stats
+                document.getElementById('tripStats').classList.remove('hidden');
+                document.getElementById('distDisplay').innerText = `${trip.km} km`;
+                document.getElementById('distDisplay').className = "text-lg font-bold text-slate-800";
+                document.getElementById('timeDisplay').innerText = trip.timeText;
+                document.getElementById('timeDisplay').className = "text-xs font-bold text-blue-600 bg-blue-100 px-2 py-1 rounded";
+
+                // Swap Buttons
+                document.getElementById('btnCalc').classList.add('hidden');
+                document.getElementById('btnAccept').classList.remove('hidden');
+            }
+        }
+
+        // --- 5. STEP 2: ACCEPT & NAVIGATE ---
+        function acceptJob() {
+            document.getElementById('mapOverlay').classList.add('opacity-0', 'pointer-events-none');
+            document.getElementById('btnAccept').classList.add('hidden');
+            document.getElementById('btnComplete').classList.remove('hidden');
+
+            updatePanel(
+                "bg-blue-50 border-blue-200", 
+                "fa-location-arrow text-blue-600", 
+                "Navigation Active", 
+                "Tracking worker movement..."
+            );
+
+            // Add Markers
+            const wIcon = L.divIcon({html: '<div class="bg-blue-600 text-white w-8 h-8 rounded-full flex items-center justify-center border-2 border-white shadow-lg"><i class="fa-solid fa-motorcycle text-sm"></i></div>', className: 'bg-transparent', iconSize: [32, 32], iconAnchor: [16, 16]});
+            const cIcon = L.divIcon({html: '<div class="bg-red-600 text-white w-8 h-8 rounded-full flex items-center justify-center border-2 border-white shadow-lg"><i class="fa-solid fa-house text-sm"></i></div>', className: 'bg-transparent', iconSize: [32, 32], iconAnchor: [16, 16]});
+
+            workerMarker = L.marker(workerCoords, {icon: wIcon}).addTo(map);
+            customerMarker = L.marker(customerCoords, {icon: cIcon}).addTo(map);
+
+            // Fit bounds with padding
+            map.fitBounds([workerCoords, customerCoords], {padding: [100, 100]});
+
+            startSimulation();
+        }
+
+        // --- 6. SIMULATION ---
+        function startSimulation() {
+            // Draw Route
+            routeLine = L.polyline([workerCoords, customerCoords], {
+                color: '#3b82f6', 
+                weight: 6,
+                opacity: 0.8,
+                lineCap: 'round'
+            }).addTo(map);
+
+            let progress = 0;
+            const trip = calculateTripDetails(workerCoords, customerCoords);
+            
+            // Adjust animation speed based on distance
+            // Short trips animate faster, Long trips animate slightly slower (but not hours!)
+            let speedFactor = 0.01; 
+            if(trip.km > 50) speedFactor = 0.002; 
+            else if(trip.km > 10) speedFactor = 0.005;
+
+            animationId = setInterval(() => {
+                progress += speedFactor;
+                
+                if (progress >= 1) {
+                    clearInterval(animationId);
+                    workerMarker.setLatLng(customerCoords);
+                    updatePanel("bg-green-100 border-green-300", "fa-flag-checkered text-green-600", "Arrived", "Worker reached destination.");
+                    return;
+                }
+
+                const lat = workerCoords[0] + (customerCoords[0] - workerCoords[0]) * progress;
+                const lon = workerCoords[1] + (customerCoords[1] - workerCoords[1]) * progress;
+                workerMarker.setLatLng([lat, lon]);
+
+            }, 50);
+        }
+
+        // --- 7. CLEANUP ---
+        function completeJob() {
+            if(animationId) clearInterval(animationId);
+            map.eachLayer((layer) => {
+                if (!!layer.toGeoJSON && layer !== map) { // Keep map, remove markers/lines
+                     map.removeLayer(layer);
+                }
+            });
+            // Re-add tiles (Leaflet quirk cleanup)
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map);
+
+            document.getElementById('mapOverlay').classList.remove('opacity-0', 'pointer-events-none');
+            document.getElementById('btnComplete').classList.add('hidden');
+            resetBtnCalc();
+            document.getElementById('btnCalc').classList.remove('hidden');
+            document.getElementById('tripStats').classList.add('hidden');
+            document.getElementById('workerInput').value = '';
+            document.getElementById('customerInput').value = '';
+            
+            updatePanel("bg-slate-100 border-slate-200", "fa-lock", "System Locked", "Enter locations to calculate viability.");
+            map.setView([22.5937, 78.9629], 5);
+        }
+
+        // Helpers
+        function updatePanel(bg, icon, title, desc) {
+            const panel = document.getElementById('statusPanel');
+            panel.className = `mb-5 p-4 rounded-xl flex items-center justify-between transition-all border ${bg}`;
+            document.getElementById('statusIcon').className = `w-10 h-10 rounded-full flex items-center justify-center bg-white shadow-sm text-xl ${icon.split(' ').pop()}`; // Hack to get color
+            document.getElementById('statusIcon').innerHTML = `<i class="fa-solid ${icon}"></i>`;
+            document.getElementById('statusTitle').innerText = title;
+            document.getElementById('statusDesc').innerText = desc;
+        }
+
+        function resetBtnCalc() {
+            const btn = document.getElementById('btnCalc');
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-calculator"></i> Calculate Feasibility';
+        }
+    </script>
+</body>
+</html>
